@@ -1,0 +1,99 @@
+import sys
+from pathlib import Path
+import plotly.express as px
+import streamlit as st
+
+ROOT = Path(__file__).parents[1]
+sys.path.insert(0, str(ROOT))
+from agentbench.dashboard_data import load, agent_table, weighted
+from agentbench.stats import analyze
+
+COLORS = ["#7AA2F7", "#E0AF68", "#73DACA", "#BB9AF7"]
+st.set_page_config(page_title="AgentBench Lab", layout="wide")
+st.title("AgentBench Lab")
+tasks, experiments, broken = load(ROOT)
+for name, error in broken.items():
+    st.error(f"Could not read {name} ({error}).")
+if not experiments:
+    st.info("No runs yet. Run: PYTHONPATH=. python scripts/run_mock.py")
+    st.stop()
+
+name = st.sidebar.selectbox("Experiment", list(experiments))
+exp = experiments[name]
+runs, table = exp["runs"], agent_table(exp["runs"])
+if runs.is_synthetic.any():
+    st.warning("Synthetic data from a mock provider. It says nothing about real models.")
+if exp["status"] != "completed":
+    st.error("This experiment is incomplete.")
+
+def chart(fig):
+    fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+    st.plotly_chart(fig)
+
+overview, compare, details, statistics, board, history = st.tabs(
+    ["Overview", "Comparison", "Details", "Statistics", "Leaderboard", "History"])
+
+with overview:
+    c = st.columns(5)
+    c[0].metric("Experiments", len(experiments))
+    c[1].metric("Tasks in this run", runs.task_id.nunique())
+    c[2].metric("Agents", len(table))
+    mean = table.success_rate.mean()
+    c[3].metric("Mean success", "—" if mean != mean else f"{mean:.0%}")
+    cost = runs.cost_usd.dropna()
+    c[4].metric("Mean cost per run", f"${cost.mean():.4f}" if len(cost) else "—")
+
+with compare:
+    st.dataframe(table)
+    flat = table.rename_axis("agent").reset_index()
+    for col, metric in zip(st.columns(2), ["success_rate", "mean_latency_s"]):
+        with col:
+            chart(px.bar(flat, x="agent", y=metric, color="agent", color_discrete_sequence=COLORS))
+    chart(px.scatter(flat, x="mean_latency_s", y="success_rate", color="agent",
+                     title="Latency and success", color_discrete_sequence=COLORS))
+    if flat.cost_usd.notna().any():
+        chart(px.scatter(flat, x="cost_usd", y="success_rate", color="agent"))
+    else:
+        st.caption("Cost and success chart hidden: no cost was recorded.")
+
+with details:
+    task_id = st.selectbox("Task", sorted(runs.task_id.unique()))
+    st.write(tasks[task_id].description)
+    st.dataframe(runs[runs.task_id == task_id][["agent_id", "repetition", "status", "score",
+                 "detail", "raw_output", "latency_s", "error"]], hide_index=True)
+    st.subheader("Failures by type")
+    st.dataframe(runs.groupby(["agent_id", "status"]).size().unstack(fill_value=0))
+    st.caption("Step-by-step execution traces are not collected yet.")
+
+with statistics:
+    try:
+        results = analyze(runs.to_dict("records"), seed=exp["start"]["config"]["seed"])
+        for r in results:
+            st.subheader(f"{r['agent_a']} minus {r['agent_b']}")
+            st.info(r["conclusion"])
+            low, high = r["ci95_bootstrap"]
+            st.write(f"Mean difference {r['mean_diff']:.3f}, 95% bootstrap CI "
+                     f"[{low:.3f}, {high:.3f}], {r['n_tasks']} paired tasks.")
+            chart(px.bar(x=list(r["differences"]), y=list(r["differences"].values()),
+                         labels={"x": "task", "y": "difference"}))
+            st.json({k: v for k, v in r.items() if k.startswith(("p_", "cohens"))})
+    except ValueError as e:
+        st.info(f"Analysis unavailable: {e}")
+
+with board:
+    weights = {k: st.slider(f"{k.title()} weight", 0.0, 1.0, v)
+               for k, v in [("success", 1.0), ("latency", 0.0), ("tokens", 0.0)]}
+    ranking = weighted(table, weights)
+    if ranking is None:
+        st.info("Set at least one weight above zero.")
+    else:
+        st.dataframe(ranking.rename("weighted_score"))
+        st.caption("The order depends on your weights and does not show statistical superiority.")
+
+with history:
+    st.dataframe([{"log": n, "status": e["status"], "started": e["start"]["at"],
+                   "config_hash": e["start"]["config_hash"][:12]}
+                  for n, e in experiments.items()], hide_index=True)
+    st.json(exp["start"]["config"], expanded=False)
+    st.download_button("Download results CSV", runs.drop(columns="raw_response", errors="ignore")
+                       .to_csv(index=False), f"{Path(name).stem}.csv")

@@ -1,0 +1,108 @@
+{
+  "dataset": {
+    "id": "penguins",
+    "license": "CC0",
+    "source": "github.com/allisonhorst/palmerpenguins",
+    "sha256": "f204db2c753b0937caac3cb35258562c14f073e4bbc76be24b4c51ce22767a93"
+  },
+  "tasks": [
+    {
+      "task_id": "PENG-001",
+      "version": 1,
+      "description": "How many values are missing in the sex column?",
+      "dataset": "penguins",
+      "difficulty": "easy",
+      "method": "exact",
+      "expected": 11,
+      "tolerance": null,
+      "reference": null,
+      "rubric": null,
+      "metrics": [
+        "success",
+        "latency",
+        "tokens"
+      ]
+    },
+    {
+      "task_id": "PENG-002",
+      "version": 1,
+      "description": "Mean body_mass_g of Gentoo penguins, ignoring missing values.",
+      "dataset": "penguins",
+      "difficulty": "medium",
+      "method": "numeric",
+      "expected": 5076.016260162602,
+      "tolerance": 0.5,
+      "reference": null,
+      "rubric": null,
+      "metrics": [
+        "success",
+        "latency",
+        "tokens"
+      ]
+    },
+    {
+      "task_id": "PENG-003",
+      "version": 1,
+      "description": "Count body_mass_g outliers by the 1.5*IQR rule (linear quantiles).",
+      "dataset": "penguins",
+      "difficulty": "medium",
+      "method": "exact",
+      "expected": 0,
+      "tolerance": null,
+      "reference": null,
+      "rubric": null,
+      "metrics": [
+        "success",
+        "latency",
+        "tokens"
+      ]
+    },
+    {
+      "task_id": "PENG-004",
+      "version": 1,
+      "description": "Write SQLite SQL for table penguins: row count per island, ordered by island.",
+      "dataset": "penguins",
+      "difficulty": "hard",
+      "method": "sql_result",
+      "expected": [
+        [
+          "Biscoe",
+          168
+        ],
+        [
+          "Dream",
+          124
+        ],
+        [
+          "Torgersen",
+          52
+        ]
+      ],
+      "tolerance": null,
+      "reference": "SELECT island, COUNT(*) FROM penguins GROUP BY island ORDER BY island",
+      "rubric": null,
+      "metrics": [
+        "success",
+        "latency",
+        "tokens"
+      ]
+    },
+    {
+      "task_id": "PENG-005",
+      "version": 1,
+      "description": "Explain how body mass differs across species and what limits the conclusion.",
+      "dataset": "penguins",
+      "difficulty": "hard",
+      "method": "human_rubric",
+      "expected": null,
+      "tolerance": null,
+      "reference": null,
+      "rubric": "0-2 each: correct figures; acknowledges confounders (sex, island); no causal claims.",
+      "metrics": [
+        "success",
+        "latency",
+        "tokens"
+      ]
+    }
+  ]
+}

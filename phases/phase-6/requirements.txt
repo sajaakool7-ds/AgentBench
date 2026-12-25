@@ -1,0 +1,8 @@
+pydantic
+pandas
+numpy
+scipy
+statsmodels
+streamlit
+plotly
+pytest
