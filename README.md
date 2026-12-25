@@ -69,11 +69,15 @@ Each snapshot has its own code and tests. Run it from its directory using its RE
 
 The root also includes the optional OpenAI integration added after Phase 6.
 
+## Durable API and PostgreSQL
+
+The optional [service mode](PRODUCTION.md) adds a FastAPI API, PostgreSQL job persistence, a separate worker and dashboard controls for pause, resume and cancel. Docker Compose provides a local setup. The file-based mode above remains available.
+
 ## Scientific limitations
 
 The task is the unit of analysis. Repetitions are averaged per task before paired comparisons. Five benchmark tasks provide limited statistical power, and the subjective task requires human review. Differences between prompts and models cannot be attributed to one factor when both change. Synthetic runs are clearly labeled.
 
-New mock runs include input and environment fingerprints for replay. Legacy logs cannot be faithfully replayed without a manifest. Real model outputs and timing can vary. The current storage is local JSONL. PostgreSQL schema is provided as a design artifact, and FastAPI, persistent job control and real-run replay are not implemented.
+New mock runs include input and environment fingerprints for replay. Legacy logs cannot be faithfully replayed without a manifest. Real model outputs and timing can vary. File-based runs use local JSONL. Durable service mode stores jobs and cells in PostgreSQL. Public deployment, user authentication and automatic replay of paid runs remain outside the current scope.
 
 ## Dataset
 
@@ -86,7 +90,7 @@ agentbench/       Runner, providers, evaluation and statistics
 app/              Streamlit dashboard
 benchmarks/       Task definitions and reference answers
 data/             Public benchmark CSV
-db/               PostgreSQL schema design
+db/               Original PostgreSQL schema design
 scripts/          Command-line entry points
 tests/            Pytest suite
 phases/           Six development snapshots

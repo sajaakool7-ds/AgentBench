@@ -15,6 +15,11 @@ from agentbench.experiments import load_inputs
 from agentbench.real_experiments import real_config, run_real
 import os
 
+api_url = os.environ.get("AGENTBENCH_API_URL")
+if api_url:
+    from jobs_panel import render
+    render(api_url)
+
 with st.sidebar:
     st.subheader("New OpenAI experiment")
     st.caption("Paid API requests. The benchmark CSV is sent to OpenAI.")
@@ -35,9 +40,18 @@ with st.sidebar:
             if not confirmed or not selected_tasks:
                 raise ValueError("Select tasks and confirm possible charges first.")
             cfg = real_config(task_defs, model_a, model_b or model_a, selected_tasks, int(repetitions), max_tokens=int(max_tokens))
-            with st.spinner("Running OpenAI experiment..."):
-                new_log = run_real(cfg, ROOT, confirm_cost=confirmed)
-            st.success(f"Saved {new_log.name}.")
+            if api_url:
+                from agentbench.production.client import submit
+                import httpx
+                try:
+                    job = submit(api_url, cfg, allow_paid=confirmed)
+                except httpx.HTTPError as exc:
+                    raise ValueError("Could not submit the durable job") from exc
+                st.success(f"Queued {job['id']}. See Durable experiments.")
+            else:
+                with st.spinner("Running OpenAI experiment..."):
+                    new_log = run_real(cfg, ROOT, confirm_cost=confirmed)
+                st.success(f"Saved {new_log.name}.")
         except (ValueError, ImportError, OSError) as exc:
             st.error(str(exc))
 

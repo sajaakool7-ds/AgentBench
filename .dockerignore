@@ -1,0 +1,11 @@
+.git
+.venv
+.env
+.env.*
+__pycache__
+.pytest_cache
+phases
+mock_run_*.jsonl
+real_run_*.jsonl
+*.scores.json
+*.report.md
